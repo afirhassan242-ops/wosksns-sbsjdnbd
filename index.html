@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Get a Free Key</title>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg: #000000; --surface: #0a0a0a; --surface-2: #111111; --text: #ffffff; 
+      --muted: #888888; --border: #222222; --primary: #ffffff;
+      --warning-bg: rgba(255, 187, 0, 0.1); --warning-border: rgba(255, 187, 0, 0.3); --warning-text: #ffbb00;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .container { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; }
+    .icon-box { width: 64px; height: 64px; background-color: #1a1a1a; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
+    .icon-box svg { width: 32px; height: 32px; stroke: var(--text); }
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { font-size: 14px; color: var(--muted); text-align: center; margin-bottom: 40px; }
+    .step-indicator { width: 100%; display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .step-circle { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; }
+    .step-text { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .step-line { flex: 1; height: 1px; background-color: var(--border); margin-left: 10px; margin-right: 10px; }
+    .step-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); }
+    .card { width: 100%; background-color: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 24px; }
+    .card h2 { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+    .card p { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 24px; }
+    .notice-box { background-color: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 12px; padding: 16px; display: flex; gap: 12px; margin-bottom: 24px; }
+    .notice-box svg { width: 20px; height: 20px; stroke: var(--warning-text); flex-shrink: 0; margin-top: 2px; }
+    .notice-content h3 { font-size: 13px; color: var(--warning-text); margin-bottom: 4px; }
+    .notice-content p { font-size: 12px; color: rgba(255, 187, 0, 0.7); margin-bottom: 0; }
+    
+    .btn { width: 100%; padding: 16px; border-radius: 12px; border: none; background-color: #d4d4d4; color: #000; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 0.2s; }
+    .btn:active { opacity: 0.8; }
+    .btn svg { width: 18px; height: 18px; stroke: #000; }
+
+    .copy-btn { 
+      background-color: #4ade80; 
+      color: #000; 
+      margin-top: 10px; 
+      padding: 12px; 
+      font-size: 14px; 
+      font-weight: 700;
+      border: 2px solid #22c55e;
+    }
+    
+    .key-reveal-box { display: none; flex-direction: column; gap: 16px; animation: fadeIn 0.4s ease; }
+    .key-reveal-box.active { display: flex; }
+    .key-display { background: var(--surface-2); border: 1px dashed var(--primary); padding: 20px; border-radius: 12px; text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #4ade80; word-break: break-all; }
+    .success-text { text-align: center; font-size: 14px; color: #4ade80; margin-bottom: 8px; }
+    .refresh-timer-text { text-align: center; font-size: 13px; color: #f59e0b; font-weight: bold; margin-top: 10px; }
+    .loading-text { text-align: center; color: var(--muted); font-size: 14px; }
+    .error-text { text-align: center; color: #ef4444; font-size: 14px; }
+
+    .toast { position: fixed; top: 20px; background: #10b981; color: #fff; padding: 12px 24px; border-radius: 50px; font-size: 14px; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.3); opacity: 0; transform: translateY(-20px); transition: all 0.3s ease; pointer-events: none; z-index: 100; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="dark-theme">
+  <div class="container">
+    
+    <div class="icon-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+      </svg>
+    </div>
+
+    <h1>Get a Free Key</h1>
+    <p class="subtitle">Complete the step below to receive your access key.</p>
+
+    <div class="step-indicator">
+      <div class="step-circle">1</div>
+      <div class="step-text">Step 1 of 1</div>
+      <div class="step-line"></div>
+      <div class="step-dot"></div>
+    </div>
+
+    <div class="card" id="mainCard">
+      
+      <div id="initialState">
+        <h2>First Step</h2>
+        <p>To continue, click the button below to complete the first step. You will be redirected and then return to this page once finished.</p>
+        <div class="notice-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <div class="notice-content">
+            <h3>Security Notice</h3>
+            <p>The use of bots or any kind of automation will result in your key being banned.</p>
+          </div>
+        </div>
+        <button class="btn" id="continueBtn">
+          <span id="btnText">Continue to Step</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div id="loadingState" style="display: none; text-align: center; padding: 20px 0;">
+        <p class="loading-text">Generating Secure Link... Please wait.</p>
+      </div>
+
+      <div id="keyRevealState" class="key-reveal-box">
+        <h2>🎉 Access Granted!</h2>
+        <p class="success-text">Your 24-hour VIP key has been generated successfully.</p>
+        
+        <div class="key-display" id="generatedKey">LOADING...</div>
+        
+        <button class="btn copy-btn" id="copyBtn" onclick="manualCopyKey()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          COPY KEY
+        </button>
+        
+        <p class="refresh-timer-text" id="refreshTimer">Page will refresh in 20s...</p>
+
+        <div class="notice-box" style="margin-top: 5px; margin-bottom: 0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <div class="notice-content">
+            <h3 style="color: #60a5fa;">Important</h3>
+            <p style="color: #93c5fd;">This key has been auto-copied to your clipboard. It will expire in exactly 24 hours.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="errorState" style="display: none; text-align: center; padding: 20px 0;">
+        <h2 style="color: #ef4444; margin-bottom: 10px;">Verification Failed</h2>
+        <p class="error-text">You bypassed the shortener or did not wait 100 seconds. Please complete the step properly to get a key.</p>
+        <button class="btn" style="margin-top: 20px; background: #ef4444; color: #fff;" onclick="window.location.href=window.location.pathname">
+          Try Again
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg">✅ Key Auto-Copied!</div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyC_QDjt-KbRUPvxEAsG03cTtodFXvSknws",
+      authDomain: "afir-e87c1.firebaseapp.com",
+      databaseURL: "https://afir-e87c1-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "afir-e87c1",
+      storageBucket: "afir-e87c1.firebasestorage.app",
+      messagingSenderId: "211407175035",
+      appId: "1:211407175035:web:44a7be73a251853222d1de"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+
+    // 🔴 আপনার দেওয়া নতুন VPLINK লিঙ্ক
+    const VPLINK_DIRECT_URL = "https://vplink.in/QXwRUB"; 
+    
+    // ⏱️ ১০০ সেকেন্ড = 100000 মিলি সেকেন্ড
+    const MIN_WAIT_TIME_MS = 100000; 
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const isUnlocked = urlParams.get('unlocked'); 
+
+      const initialState = document.getElementById('initialState');
+      const keyRevealState = document.getElementById('keyRevealState');
+      const errorState = document.getElementById('errorState');
+      const continueBtn = document.getElementById('continueBtn');
+      const btnText = document.getElementById('btnText');
+
+      if (isUnlocked === 'true') {
+        initialState.style.display = 'none';
+        
+        const clickTime = localStorage.getItem("vplink_click_time");
+        
+        if (clickTime) {
+          const timeDiff = Date.now() - parseInt(clickTime);
+          
+          if (timeDiff >= MIN_WAIT_TIME_MS) { 
+            keyRevealState.classList.add('active');
+            generateAndSaveKey();
+            localStorage.removeItem("vplink_click_time"); 
+
+            let timeLeft = 20;
+            const timerEl = document.getElementById('refreshTimer');
+            const timer = setInterval(() => {
+              timeLeft--;
+              timerEl.innerText = `Page will refresh in ${timeLeft}s...`;
+              if (timeLeft <= 0) {
+                clearInterval(timer);
+                window.location.href = window.location.pathname; 
+              }
+            }, 1000);
+
+          } else {
+            errorState.style.display = 'block';
+          }
+        } else {
+          errorState.style.display = 'block';
+        }
+      } else {
+        continueBtn.addEventListener('click', () => {
+          btnText.innerText = "Redirecting...";
+          continueBtn.style.opacity = "0.7";
+          localStorage.setItem("vplink_click_time", Date.now().toString());
+          window.location.href = VPLINK_DIRECT_URL; 
+        });
+      }
+    });
+
+    function generateAndSaveKey() {
+      const randomChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let keyCode = 'VIP-';
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 4; j++) {
+          keyCode += randomChars.charAt(Math.floor(Math.random() * randomChars.length));
+        }
+        if (i < 2) keyCode += '-';
+      }
+
+      document.getElementById('generatedKey').innerText = keyCode;
+      autoCopyText(keyCode);
+
+      const expireAt = Date.now() + (24 * 60 * 60 * 1000); 
+
+      const keyData = {
+        user_name: "Free_User_VPLINK",
+        expire_at: expireAt,
+        max_devices: 1, 
+        unlimited_devices: false,
+        devices: {},
+        device_id: "",
+        created_at: Date.now()
+      };
+
+      db.ref("Zerox_keys/" + keyCode).set(keyData)
+        .catch((error) => {
+          document.getElementById('generatedKey').innerText = "ERROR: Try Again";
+        });
+    }
+
+    function autoCopyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast();
+        }).catch(() => {
+          fallbackCopyText(text);
+        });
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast();
+      } catch (err) {
+        console.error('Fallback copy failed', err);
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function manualCopyKey() {
+      const keyText = document.getElementById('generatedKey').innerText;
+      if(keyText !== "LOADING..." && keyText !== "ERROR: Try Again") {
+        autoCopyText(keyText);
+      }
+    }
+
+    function showToast() {
+      const toast = document.getElementById('toastMsg');
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
